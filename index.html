@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>bfketei Interpreter</title>
+<style>
+body { font-family: sans-serif; padding: 20px; }
+textarea { width: 96%; height: 200px; }
+button { margin-top: 10px; display: block; }
+#output, #error { margin-top: 10px; white-space: pre-wrap; }
+.container { display: flex; justify-content: space-between; }
+th, td { border: none; padding: 0.5rem; }
+th { border-bottom: 2px solid #aaa; }
+td { border-bottom: 1px solid #ccc; }
+tbody tr:last-child td { border-bottom: none; }
+</style>
+</head>
+<body>
+
+<h1>bfketei Interpreter</h1>
+
+<div class="container">
+  <div style="width: 100%;">
+    <h3>bfketei</h3>
+    <textarea id="bfketeiCode">羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 
+色即是空 
+    色 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 
+    色 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 
+    色 羯諦 羯諦 羯諦 
+    色 羯諦 
+    受 受 受 受 波羅羯諦 
+空即是色 
+色 照見 
+色 羯諦 羯諦 照見 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 照見 照見 羯諦 羯諦 羯諦 照見 
+色 羯諦 羯諦 羯諦 羯諦 羯諦 照見 
+受 受 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 羯諦 照見 
+色 照見 
+羯諦 羯諦 羯諦 照見 
+波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 照見 
+波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 波羅羯諦 照見 
+色 羯諦 照見 
+色 羯諦 照見</textarea>
+    <button onclick="runBfketei()">run bfketei</button>
+  </div>
+  <div style="width: 100%;">
+    <h3>Brainfuck</h3>
+    <textarea id="bfCode"></textarea>
+    <button onclick="runBF()">run BF</button>
+  </div>
+</div>
+
+<h3>output</h3>
+<div id="output"></div>
+
+<h3>error</h3>
+<div id="error" style="color:red;"></div>
+
+<div>
+    <table>
+        <thead>
+            <tr>
+                <th>Brainfuck</th>
+                <th>bfketei</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>+</code></td>
+                <td><code>羯諦</code></td>
+                <td>Increment current cell</td>
+            </tr>
+            <tr>
+                <td><code>-</code></td>
+                <td><code>波羅羯諦</code></td>
+                <td>Decrement current cell</td>
+            </tr>
+            <tr>
+                <td><code>&gt;</code></td>
+                <td><code>色</code></td>
+                <td>Move pointer right</td>
+            </tr>
+            <tr>
+                <td><code>&lt;</code></td>
+                <td><code>受</code></td>
+                <td>Move pointer left</td>
+            </tr>
+            <tr>
+                <td><code>[</code></td>
+                <td><code>色即是空</code></td>
+                <td>Loop start</td>
+            </tr>
+            <tr>
+                <td><code>]</code></td>
+                <td><code>空即是色</code></td>
+                <td>Loop end</td>
+            </tr>
+            <tr>
+                <td><code>.</code></td>
+                <td><code>照見</code></td>
+                <td>Output</td>
+            </tr>
+            <tr>
+                <td><code>,</code></td>
+                <td><code>想</code></td>
+                <td>Input</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+const bfketeiToBFMap = {
+  '羯諦': '+',
+  '波羅羯諦': '-',
+  '色': '>',
+  '受': '<',
+  '色即是空': '[',
+  '空即是色': ']',
+  '照見': '.',
+  '想': ','
+};
+
+const bfToBfketeiMap = {};
+for(let k in bfketeiToBFMap){ bfToBfketeiMap[bfketeiToBFMap[k]] = k; }
+
+// bfketei -> BF
+function bfketeiToBF(code){
+  const tokens = code.trim().split(/\s+/);
+  let bf = '';
+  tokens.forEach(t => { if(bfketeiToBFMap[t]) bf += bfketeiToBFMap[t]; });
+  return bf;
+}
+
+// BF -> bfketei
+function bfToBfketei(code){
+  let result = '';
+  for(let c of code){
+    if(bfToBfketeiMap[c]) result += bfToBfketeiMap[c] + ' ';
+  }
+  return result.trim();
+}
+
+// Brainfuck
+function runBrainfuck(code){
+  const tape = Array(30000).fill(0);
+  let ptr = 0, output='', pc=0;
+  const loopStack = [];
+  try{
+    while(pc < code.length){
+      const c = code[pc];
+      if(c=='+') tape[ptr] = (tape[ptr]+1)%256;
+      else if(c=='-') tape[ptr] = (tape[ptr]+255)%256;
+      else if(c=='>'){ ptr++; if(ptr>=tape.length) throw "罣碍: memory size exceeded"; }
+      else if(c=='<'){ ptr--; if(ptr<0) throw "罣碍: negative pointer"; }
+      else if(c=='.') output += String.fromCharCode(tape[ptr]);
+      else if(c==','){ /* 未実装: 入力0 */ tape[ptr]=0; }
+      else if(c=='['){ if(tape[ptr]===0){ let depth=1; while(depth){ pc++; if(pc>=code.length) throw "罣碍: loop validation error"; if(code[pc]=='[') depth++; else if(code[pc]==']') depth--; } } else loopStack.push(pc); }
+      else if(c==']'){ if(loopStack.length==0) throw "罣碍: no corresponding 色即是空"; if(tape[ptr]!==0){ pc = loopStack[loopStack.length-1]; } else { loopStack.pop(); } }
+      pc++;
+    }
+    if(loopStack.length>0) throw "罣碍: no corresponding 空即是色";
+  } catch(e){ return {output, error:e.toString()}; }
+  return {output,error:null};
+}
+
+// bfketei 実行
+function runBfketei(){
+  const code = document.getElementById('bfketeiCode').value;
+  const bfCode = bfketeiToBF(code);
+  document.getElementById('bfCode').value = bfCode;
+  const res = runBrainfuck(bfCode);
+  document.getElementById('output').textContent = res.output;
+  document.getElementById('error').textContent = res.error || '';
+}
+
+// BF 実行
+function runBF(){
+  const code = document.getElementById('bfCode').value;
+  document.getElementById('bfketeiCode').value = bfToBfketei(code);
+  const res = runBrainfuck(code);
+  document.getElementById('output').textContent = res.output;
+  document.getElementById('error').textContent = res.error || '';
+}
+</script>
+
+</body>
+</html>
